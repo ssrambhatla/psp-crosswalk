@@ -14,8 +14,10 @@ Guardrails (apply to every requirement below):
 - A refund status that is unknown or not final never maps to `REFUNDED`.
 - A human approves these tables before any mapper code is generated from them.
 - WU refund fields (not in `inputs/wu-template.md`; confirmed in review):
-  `MTCN` (match/correlating id), `payment.amount` (same amount field as the
-  original payment), and the refund status (`NEW` / `REFUNDED` / `REFUND_FAILED`).
+  `MTCN` (16-char match/correlating id), the received Pix's 32-character
+  `endToEndId` (stored by WU with the `MTCN`; WU field name not yet defined),
+  `payment.amount` (same amount field as the original payment), and the
+  refund status (`NEW` / `REFUNDED` / `REFUND_FAILED`).
 
 ## ADDED Requirements
 
@@ -23,21 +25,24 @@ Guardrails (apply to every requirement below):
 The system SHALL map WU refund fields to the Pix devolução request as follows
 and SHALL mark any field with no confirmed equivalent UNMAPPED.
 
-- `MTCN` maps to `e2eid` (path, `[a-zA-Z0-9]{32}`).
+- The stored `endToEndId` maps to `e2eid` (path, `[a-zA-Z0-9]{32}`); `MTCN` never does.
 - `MTCN` plus an optional 2-digit refund sequence maps to `id` (path, `[a-zA-Z0-9]{1,35}`).
 - `payment.amount` maps to `valor` (body, required, BRL string `\d{1,10}\.\d{2}`).
 - `natureza`, `descricao` and currency are UNMAPPED.
 
-#### Scenario: MTCN maps to e2eid
+#### Scenario: Stored endToEndId maps to e2eid
 - **WHEN** a WU refund is sent to Pix
-- **THEN** `MTCN` is sent as the `e2eid` path parameter
+- **THEN** the received Pix's 32-character `endToEndId`, stored by WU with the `MTCN`,
+  is sent as the `e2eid` path parameter
 
-#### Scenario: MTCN must be the received Pix's endToEndId — HUMAN-REVIEW POINT
-- **WHEN** the mapper sends `MTCN` as `e2eid`
-- **THEN** the value MUST be the received Pix's 32-character `endToEndId` (`[a-zA-Z0-9]{32}`),
-  because BCB defines `e2eid` as that id; it is never the WU idempotency key or the charge `txid`
-- **AND** the team MUST confirm that WU's `MTCN` for a Pix payment holds that `endToEndId`
-  before code is generated from this row
+#### Scenario: MTCN is never sent as e2eid
+- **WHEN** the mapper builds `e2eid`
+- **THEN** it never sends `MTCN` (16 chars), the WU idempotency key or the charge `txid`,
+  because BCB requires `e2eid` to be the received Pix's `endToEndId` (`[a-zA-Z0-9]{32}`)
+
+#### Scenario: Missing endToEndId blocks the refund
+- **WHEN** WU has no stored `endToEndId` for the `MTCN` being refunded
+- **THEN** the refund is not sent to Pix and is recorded UNMAPPED for a human decision
 
 #### Scenario: First refund id is MTCN
 - **WHEN** the first refund for a payment is sent to Pix

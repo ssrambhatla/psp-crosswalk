@@ -13,13 +13,13 @@ before any mapper code is generated, the same as the charge mapping.
   `PUT /pix/{e2eid}/devolucao/{id}` and its read endpoint
   `GET /pix/{e2eid}/devolucao/{id}`. It follows the structure of
   `pix-charge-mapping`: field, status, error and webhook mapping.
-- Confirmed mappings: `MTCN` → `e2eid` (path); `MTCN`, then `MTCN01`,
+- Confirmed mappings: received Pix's 32-character `endToEndId` (stored by WU
+  with the 16-character `MTCN`) → `e2eid` (path); `MTCN`, then `MTCN01`,
   `MTCN02`, … for further refunds → `id` (path); `payment.amount` → `valor`;
   statuses `EM_PROCESSAMENTO` → `NEW`, `DEVOLVIDO` → `REFUNDED`,
   `NAO_REALIZADO` → `REFUND_FAILED`.
-- HUMAN-REVIEW points: BCB requires `e2eid` to be the received Pix's
-  32-character `endToEndId`, so `MTCN` must hold that value; and whether the
-  first refund `id` is `MTCN` or `MTCN01`.
+- HUMAN-REVIEW point: whether the first refund `id` is `MTCN` or `MTCN01`.
+  The WU field name for the stored `endToEndId` is not yet defined.
 - Mark everything else UNMAPPED for a human decision: `natureza`,
   `descricao`, response-only fields, every error except
   `PixDevolucaoNaoEncontrada` → `NOT_FOUND`, and all WU webhook events.
