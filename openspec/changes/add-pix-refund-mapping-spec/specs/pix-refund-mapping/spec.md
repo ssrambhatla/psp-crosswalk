@@ -17,7 +17,7 @@ Guardrails (apply to every requirement below):
   `MTCN` (16-char match/correlating id), the received Pix's 32-character
   `endToEndId` (stored by WU with the `MTCN` in `processor ref id`),
   `payment.amount` (same amount field as the original payment; on a refund it
-  holds the refund amount), WU's remaining refundable balance per payment, and the
+  holds the refund amount), `balance` (remaining refundable amount per payment), and the
   refund status (`NEW` / `REFUNDED` / `REFUND_FAILED`).
 
 ## ADDED Requirements
@@ -63,14 +63,14 @@ and SHALL mark any field with no confirmed equivalent UNMAPPED.
 - **THEN** `payment.amount` on the refund — the refund amount, not the original payment's
   amount — is sent as `valor`, a BRL string with exactly 2 decimals (e.g. "7.89")
 
-#### Scenario: WU checks the remaining balance before each refund
+#### Scenario: WU checks balance before each refund
 - **WHEN** a refund is initiated for a payment
-- **THEN** WU checks the refund amount against its remaining refundable balance for that payment
+- **THEN** WU checks the refund amount against the payment's `balance`
   (original amount minus earlier refunds) before sending anything to Pix
-- **AND** only a refund amount within that balance is sent as `valor`
+- **AND** only a refund amount within `balance` is sent as `valor`
 
-#### Scenario: Refund over the remaining balance is not sent
-- **WHEN** the refund amount exceeds WU's remaining refundable balance for the payment
+#### Scenario: Refund over balance is not sent
+- **WHEN** the refund amount exceeds the payment's `balance`
 - **THEN** the refund is not sent to Pix
 
 #### Scenario: Pix still enforces the original amount
