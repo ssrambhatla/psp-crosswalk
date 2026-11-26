@@ -36,7 +36,11 @@ def parse_tool_calls(text):
     return calls
 
 
-def run(task, approved=False, max_turns=MAX_TURNS):
+def run(task, approved=False, max_turns=MAX_TURNS, on_event=None):
+    """Run the loop. on_event(kind, *args) reports progress for UIs
+    (e.g. the Streamlit chat app): ("turn", n), ("model", reply),
+    ("tool", name, preview), ("done", reply), ("stopped", msg).
+    CLI behaviour (prints) is unchanged when on_event is None."""
     system = SYSTEM_PROMPT_APPROVED if approved else SYSTEM_PROMPT_DRAFT
 
     def write_file(args):
@@ -64,12 +68,18 @@ def run(task, approved=False, max_turns=MAX_TURNS):
     seen = set()
     for turn in range(1, max_turns + 1):
         print(f"--- turn {turn} ---")
+        if on_event:
+            on_event("turn", turn)
         reply = chat(messages)
         print(reply)
+        if on_event:
+            on_event("model", reply)
         messages.append({"role": "model", "content": reply})
         calls = parse_tool_calls(reply)[:MAX_CALLS_PER_TURN]
         if not calls:
             print("\nDone.")
+            if on_event:
+                on_event("done", reply)
             return reply
         results = []
         for name, args in calls:
@@ -87,11 +97,16 @@ def run(task, approved=False, max_turns=MAX_TURNS):
                 except Exception as exc:
                     result = f"Error: {exc}"
             print(f"[tool {name} ->]\n{result}\n")
+            if on_event:
+                preview = result.replace("\n", " ")[:120]
+                on_event("tool", name, preview)
             results.append(f"({name}):\n{result}")
         messages.append(
             {"role": "user", "content": "Tool results:\n" + "\n".join(results)}
         )
     print(f"\nStopped after {max_turns} turns without a final answer.")
+    if on_event:
+        on_event("stopped", f"Stopped after {max_turns} turns.")
     return "Stopped: max turns reached."
 
 

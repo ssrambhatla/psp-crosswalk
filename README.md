@@ -49,6 +49,45 @@ Draft mode physically cannot write `.java` — `tools.write_file` refuses it
 unless `--approved` is passed. The human gate is enforced in code, not just
 in the prompt.
 
+## Chat UI (Streamlit, local only)
+
+Same agent loop, chat front-end. Draft mode by default; Approved mode is
+a sidebar toggle.
+
+```bash
+source .venv/bin/activate
+pip install -r requirements.txt
+streamlit run chat_app.py
+```
+
+Then open http://localhost:8501 — ask it to draft a mapping, watch each
+tool call in the progress panel, and download the generated table from
+the sidebar. The chat adds no new powers: the agent still only reads
+`inputs/` and writes `outputs/`.
+
+## OpenSpec (spec-driven development)
+
+The repo uses OpenSpec — specs first, code second. The Pix charge mapping
+is a proper spec at `openspec/specs/pix-charge-mapping/spec.md` (4
+requirements: field, status, error, webhook mapping). It validates with:
+
+```bash
+openspec validate --specs
+```
+
+Install the CLI (macOS/Linux, no Node needed):
+
+```bash
+curl -fsSL https://openspec.dev/cli/install.sh | sh
+```
+
+Scaffold was created with `openspec init --tools github-copilot,claude
+--scope project` — Copilot/Claude skills live in `.agents/skills/` (and
+`.claude/skills/`). Restart the IDE to refresh skills, then in the
+assistant: `/openspec-propose "your idea"` to start a change,
+`/openspec-apply-change` to implement it, `/openspec-archive-change` when
+done. Next change queued: Pix refund mapping (devolução).
+
 ## Tests (no API key needed)
 
 ```bash
@@ -72,6 +111,8 @@ No shell, no network, no git. The agent can only read `inputs/` and write
 ## Files
 
 - `agent.py` — think → call-tool → decide loop, max 5 turns
+- `chat_app.py` — Streamlit chat UI for the same loop (local only)
+- `openspec/specs/pix-charge-mapping/spec.md` — the Pix charge mapping as a proper OpenSpec spec (4 requirements)
 - `model_client.py` — one function, two providers; swap the model here only
 - `tools.py` — the tools + the safety rules
 - `prompts.py` — system prompts for draft and approved mode
