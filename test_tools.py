@@ -19,6 +19,17 @@ def test_read_doc_ok():
     assert "ATIVA" in text
 
 
+def test_read_refund_table():
+    text = tools.read_doc("pix-refund-mapping-approved.md")
+    for expected in (
+        "processor ref id",
+        "EM_PROCESSAMENTO",
+        "REFUND_FAILED",
+        "PixDevolucaoNaoEncontrada",
+    ):
+        assert expected in text, expected
+
+
 def test_read_doc_rejects_escape():
     for bad in ("../agent.py", "/etc/passwd", "..\\agent.py"):
         try:
@@ -60,6 +71,7 @@ def test_write_file_rejects_directories():
 TESTS = [
     test_list_inputs,
     test_read_doc_ok,
+    test_read_refund_table,
     test_read_doc_rejects_escape,
     test_write_file_md_draft_ok,
     test_write_file_java_blocked_in_draft,
