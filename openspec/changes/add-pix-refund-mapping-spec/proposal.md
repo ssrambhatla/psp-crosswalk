@@ -13,12 +13,15 @@ before any mapper code is generated, the same as the charge mapping.
   `PUT /pix/{e2eid}/devolucao/{id}` and its read endpoint
   `GET /pix/{e2eid}/devolucao/{id}`. It follows the structure of
   `pix-charge-mapping`: field, status, error and webhook mapping.
-- Confirmed mappings: original payment id → `e2eid` (path; the received
-  Pix's 32-character `endToEndId`, sent by WU as the match/correlating id),
-  refund amount → `valor`; statuses `EM_PROCESSAMENTO` → `PENDING`,
-  `DEVOLVIDO` → `REFUNDED`, `NAO_REALIZADO` → `REFUND_FAILED`.
-- Mark everything else UNMAPPED for a human decision: the refund `id`,
-  `natureza`, `descricao`, response-only fields, every error except
+- Confirmed mappings: `MTCN` → `e2eid` (path); `MTCN`, then `MTCN01`,
+  `MTCN02`, … for further refunds → `id` (path); `payment.amount` → `valor`;
+  statuses `EM_PROCESSAMENTO` → `NEW`, `DEVOLVIDO` → `REFUNDED`,
+  `NAO_REALIZADO` → `REFUND_FAILED`.
+- HUMAN-REVIEW points: BCB requires `e2eid` to be the received Pix's
+  32-character `endToEndId`, so `MTCN` must hold that value; and whether the
+  first refund `id` is `MTCN` or `MTCN01`.
+- Mark everything else UNMAPPED for a human decision: `natureza`,
+  `descricao`, response-only fields, every error except
   `PixDevolucaoNaoEncontrada` → `NOT_FOUND`, and all WU webhook events.
 - No code, prompt or input-file changes. This change is the proposal and spec only.
 
@@ -33,7 +36,7 @@ catalogue, and the `listaPix` webhook callback.
 
 ### New Capabilities
 - `pix-refund-mapping`: WU ↔ Pix refund (devolução) field, status, error and
-  webhook mapping, and its UNMAPPED points.
+  webhook mapping, and its UNMAPPED and HUMAN-REVIEW points.
 
 ### Modified Capabilities
 None. `pix-charge-mapping` is unchanged.
@@ -42,9 +45,7 @@ None. `pix-charge-mapping` is unchanged.
 
 - New file at archive time: `openspec/specs/pix-refund-mapping/spec.md`.
 - No code changes. Later, after approval, a refund mapper will be generated
-  from this table in a separate `--approved` run. The WU template
-  (`inputs/wu-template.md`) defines no refund fields, so WU-side refund field
-  names stay descriptive until a human confirms them.
+  from this table in a separate `--approved` run.
 - Not in scope: `design.md` and `tasks.md`. They are deferred until the spec is
   reviewed, so `openspec status` will show this change as not ready to apply.
   Also not in scope: Pix Automático refunds (`DevolucaoPixAutomatico` schema)

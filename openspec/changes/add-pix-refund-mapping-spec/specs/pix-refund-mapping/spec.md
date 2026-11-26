@@ -13,8 +13,9 @@ Guardrails (apply to every requirement below):
 - Unknown errors map to a generic decline in generated code — never to success.
 - A refund status that is unknown or not final never maps to `REFUNDED`.
 - A human approves these tables before any mapper code is generated from them.
-- WU refund field names are not defined in `inputs/wu-template.md`; WU-side
-  fields below use descriptive names until a human confirms them.
+- WU refund fields (not in `inputs/wu-template.md`; confirmed in review):
+  `MTCN` (match/correlating id), `payment.amount` (same amount field as the
+  original payment), and the refund status (`NEW` / `REFUNDED` / `REFUND_FAILED`).
 
 ## ADDED Requirements
 
@@ -22,32 +23,43 @@ Guardrails (apply to every requirement below):
 The system SHALL map WU refund fields to the Pix devolução request as follows
 and SHALL mark any field with no confirmed equivalent UNMAPPED.
 
-- Original payment id maps to `e2eid` (path, 32 alphanumeric chars).
-- Refund amount maps to `valor` (body, required, BRL string `\d{1,10}\.\d{2}`).
-- `id`, `natureza`, `descricao` and currency are UNMAPPED.
+- `MTCN` maps to `e2eid` (path, `[a-zA-Z0-9]{32}`).
+- `MTCN` plus an optional 2-digit refund sequence maps to `id` (path, `[a-zA-Z0-9]{1,35}`).
+- `payment.amount` maps to `valor` (body, required, BRL string `\d{1,10}\.\d{2}`).
+- `natureza`, `descricao` and currency are UNMAPPED.
 
-#### Scenario: Original payment id maps to e2eid
+#### Scenario: MTCN maps to e2eid
 - **WHEN** a WU refund is sent to Pix
-- **THEN** the original payment id is sent as the `e2eid` path parameter
+- **THEN** `MTCN` is sent as the `e2eid` path parameter
 
-#### Scenario: e2eid is the received Pix's endToEndId
-- **WHEN** the mapper resolves the original payment id
-- **THEN** it uses the received Pix's 32-character `endToEndId`, which WU sends as the
-  match/correlating id for the refund
-- **AND** it never uses the WU idempotency key or the charge `txid`
+#### Scenario: MTCN must be the received Pix's endToEndId — HUMAN-REVIEW POINT
+- **WHEN** the mapper sends `MTCN` as `e2eid`
+- **THEN** the value MUST be the received Pix's 32-character `endToEndId` (`[a-zA-Z0-9]{32}`),
+  because BCB defines `e2eid` as that id; it is never the WU idempotency key or the charge `txid`
+- **AND** the team MUST confirm that WU's `MTCN` for a Pix payment holds that `endToEndId`
+  before code is generated from this row
+
+#### Scenario: First refund id is MTCN
+- **WHEN** the first refund for a payment is sent to Pix
+- **THEN** `id` is `MTCN`
+
+#### Scenario: Further refunds append a 2-digit sequence — HUMAN-REVIEW POINT
+- **WHEN** another refund is sent for the same payment (same `e2eid`)
+- **THEN** `id` is `MTCN` followed by the next 2-digit sequence: `MTCN01`, `MTCN02`, and so on
+- **AND** the team MUST confirm whether the first refund is `MTCN` (as written here) or `MTCN01`
+- **AND** a refund past `MTCN99` is UNMAPPED — the scheme has no 3-digit form
+
+#### Scenario: Refund id is unique per e2eid
+- **WHEN** a refund reuses an `id` already used for the same `e2eid`
+- **THEN** Pix rejects it with `PixDevolucaoInvalida` (400), which the error mapping handles
 
 #### Scenario: Refund amount maps to valor
 - **WHEN** a WU refund is sent to Pix
-- **THEN** the refund amount is sent as `valor`, a BRL string with exactly 2 decimals (e.g. "7.89")
+- **THEN** `payment.amount` is sent as `valor`, a BRL string with exactly 2 decimals (e.g. "7.89")
 
 #### Scenario: Partial refunds are capped by the original Pix
 - **WHEN** the refund amount plus all earlier refunds for the same `e2eid` exceeds the original Pix `valor`
 - **THEN** Pix rejects it with `PixDevolucaoInvalida` (400), which the error mapping handles
-
-#### Scenario: Refund id is a human decision
-- **WHEN** the mapper encounters the `id` path parameter
-- **THEN** it records UNMAPPED — `id` is required, client-generated, 1–35 alphanumeric chars,
-  unique per `e2eid`; which WU field supplies it (e.g. a refund idempotency key) is a human decision
 
 #### Scenario: Optional request fields stay unmapped
 - **WHEN** the mapper encounters `natureza` (`ORIGINAL` / `RETIRADA`; absent means `ORIGINAL`)
@@ -77,13 +89,13 @@ The system SHALL translate Pix devolução statuses to WU statuses as follows,
 SHALL mark any status with no confirmed WU equivalent UNMAPPED, and SHALL
 never map an unknown status to `REFUNDED`.
 
-- `EM_PROCESSAMENTO` maps to `PENDING`.
+- `EM_PROCESSAMENTO` maps to `NEW`.
 - `DEVOLVIDO` maps to `REFUNDED` (the refund succeeded).
 - `NAO_REALIZADO` maps to `REFUND_FAILED` (the refund failed).
 
-#### Scenario: Refund in processing is pending
+#### Scenario: Refund in processing is new
 - **WHEN** Pix reports a devolução as `EM_PROCESSAMENTO`
-- **THEN** the WU status is `PENDING`
+- **THEN** the WU status is `NEW`
 
 #### Scenario: Refund returned is refunded
 - **WHEN** Pix reports a devolução as `DEVOLVIDO`
