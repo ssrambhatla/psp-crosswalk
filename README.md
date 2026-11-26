@@ -86,7 +86,34 @@ Scaffold was created with `openspec init --tools github-copilot,claude
 `.claude/skills/`). Restart the IDE to refresh skills, then in the
 assistant: `/openspec-propose "your idea"` to start a change,
 `/openspec-apply-change` to implement it, `/openspec-archive-change` when
-done. Next change queued: Pix refund mapping (devolução).
+done.
+
+### Pix refund mapping (devolução)
+
+Change `add-pix-refund-mapping-spec` adds the refund spec (archived to
+`openspec/specs/pix-refund-mapping/spec.md`; until then it lives in
+`openspec/changes/add-pix-refund-mapping-spec/`). The human-approved table is
+`inputs/pix-refund-mapping-approved.md`. Generate the mapper from it with:
+
+```bash
+python agent.py --approved "Generate the Java Pix refund mapper (request fields, status, errors) plus a dependency-free test class with a main that exits non-zero on failure, from the approved table inputs/pix-refund-mapping-approved.md. Name every file PixRefund*.java, all in the default package. Follow every Field mapping row: the request mapper takes processorRefId, mtcn, seq and payment.amount as a String, and returns e2eid = processorRefId (never MTCN), id = MTCN when seq is 0 else MTCN + 2-digit seq formatted with Locale.ROOT so the digits are always ASCII, and valor = the amount string unchanged (no double, no rounding, no reformatting). The test must also check that seq 1 gives MTCN01 when the default locale is ar-EG. Unknown statuses map to UNMAPPED, never REFUNDED; unknown errors map to the generic decline UNKNOWN. Do not generate response, balance, retry, HTTP or webhook code."
+```
+
+The first run used only the first sentence of this task. It produced a mapper with
+no `e2eid` and a `valor` rounded through a `double`, so the task text was
+tightened rather than hand-editing the output. The `Locale.ROOT` clause was
+added after review found that a locale such as ar-EG formats `01` as `٠١`.
+
+Compile and run the generated test (no build tool needed):
+
+```bash
+javac -d /tmp/pix-refund outputs/PixRefund*.java && java -cp /tmp/pix-refund PixRefundMapperTest
+```
+
+The generated mapper covers request fields (`e2eid`, `id`, `valor`), status
+and error translation only. WU's refund service owns the `balance` check
+before each refund and the retry flow (GET first after a failed or
+unknown-outcome refund; resend with the same `id` on `NOT_FOUND`).
 
 ## Tests (no API key needed)
 
@@ -94,7 +121,7 @@ done. Next change queued: Pix refund mapping (devolução).
 python test_tools.py
 ```
 
-Covers: input listing, doc reads, path-traversal refusal, draft-mode
+Covers: input listing, doc reads (including the approved refund table), path-traversal refusal, draft-mode
 `.java` refusal, approved-mode `.java` write, directory refusal.
 
 ## Tools
@@ -113,11 +140,12 @@ No shell, no network, no git. The agent can only read `inputs/` and write
 - `agent.py` — think → call-tool → decide loop, max 5 turns
 - `chat_app.py` — Streamlit chat UI for the same loop (local only)
 - `openspec/specs/pix-charge-mapping/spec.md` — the Pix charge mapping as a proper OpenSpec spec (4 requirements)
+- `openspec/changes/add-pix-refund-mapping-spec/` — the Pix refund (devolução) mapping change: proposal, spec, design, tasks
 - `model_client.py` — one function, two providers; swap the model here only
 - `tools.py` — the tools + the safety rules
 - `prompts.py` — system prompts for draft and approved mode
 - `config.py` — env-var config, fails closed without a key
-- `inputs/` — sample Pix API excerpt, WU template, sample reference mapping
+- `inputs/` — sample Pix API excerpt, WU template, sample reference mapping, approved Pix refund table
 - `outputs/` — generated tables and code land here
 
 ## What it does NOT do
