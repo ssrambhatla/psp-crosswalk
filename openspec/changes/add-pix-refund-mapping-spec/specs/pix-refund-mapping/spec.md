@@ -14,7 +14,7 @@ Guardrails (apply to every requirement below):
 - A refund status that is unknown or not final never maps to `REFUNDED`.
 - A human approves these tables before any mapper code is generated from them.
 - WU refund fields (not in `inputs/wu-template.md`; confirmed in review):
-  `MTCN` (16-char match/correlating id), the received Pix's 32-character
+  `MTCN` (16 letters only; match/correlating id), the received Pix's 32-character
   `endToEndId` (stored by WU with the `MTCN` in `processor ref id`),
   `payment.amount` (same amount field as the original payment; on a refund it
   holds the refund amount), `balance` (remaining refundable amount per payment), and the
@@ -48,6 +48,10 @@ and SHALL mark any field with no confirmed equivalent UNMAPPED.
 #### Scenario: First refund id is MTCN
 - **WHEN** the first refund for a payment is sent to Pix
 - **THEN** `id` is `MTCN`
+
+#### Scenario: Refund id fits the BCB id format
+- **WHEN** `id` is built from `MTCN` (16 letters) with or without a 2-digit sequence
+- **THEN** it is 16 or 18 letters and digits, within BCB's `[a-zA-Z0-9]{1,35}`
 
 #### Scenario: Further refunds append a 2-digit sequence
 - **WHEN** another refund is sent for the same payment (same `e2eid`)
