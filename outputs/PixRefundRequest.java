@@ -1,3 +1,7 @@
+/**
+ * POJO for the Pix refund request body and parameters.
+ * Transcribed from approved mapping table.
+ */
 public class PixRefundRequest {
     private final String e2eid;
     private final String id;

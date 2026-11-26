@@ -1,36 +1,62 @@
+import java.util.Locale;
+
+/**
+ * Dependency-free test for PixRefundMapper.
+ * Exits non-zero on failure.
+ */
 public class PixRefundTest {
     public static void main(String[] args) {
-        PixRefundMapper mapper = new PixRefundMapper();
-
-        // Test Request Mapping - Seq 0
-        PixRefundRequest req0 = mapper.mapRequest("E12345678901234567890123456789012", "ABCDEF1234567890", 0, "7.50");
-        assertEq("E12345678901234567890123456789012", req0.getE2eid(), "Req0 E2EID");
-        assertEq("ABCDEF1234567890", req0.getId(), "Req0 ID");
-        assertEq("7.50", req0.getValor(), "Req0 Valor");
-
-        // Test Request Mapping - Seq 1
-        PixRefundRequest req1 = mapper.mapRequest("E12345678901234567890123456789012", "ABCDEF1234567890", 1, "10.00");
-        assertEq("ABCDEF123456789001", req1.getId(), "Req1 ID (Seq 01)");
-
-        // Test Status Mapping
-        assertEq(PixRefundStatus.NEW, mapper.mapStatus("EM_PROCESSAMENTO"), "Status NEW");
-        assertEq(PixRefundStatus.REFUNDED, mapper.mapStatus("DEVOLVIDO"), "Status REFUNDED");
-        assertEq(PixRefundStatus.REFUND_FAILED, mapper.mapStatus("NAO_REALIZADO"), "Status FAILED");
-        assertEq(PixRefundStatus.UNMAPPED, mapper.mapStatus("UNKNOWN_STATUS"), "Status UNMAPPED");
-
-        // Test Error Mapping
-        assertEq(PixRefundErrorCode.NOT_FOUND, mapper.mapError("PixDevolucaoNaoEncontrada"), "Error NOT_FOUND");
-        assertEq(PixRefundErrorCode.UNKNOWN, mapper.mapError("PixDevolucaoInvalida"), "Error UNKNOWN (Invalida)");
-        assertEq(PixRefundErrorCode.UNKNOWN, mapper.mapError("ServicoIndisponivel"), "Error UNKNOWN (503)");
-        assertEq(PixRefundErrorCode.UNKNOWN, mapper.mapError("RandomError"), "Error UNKNOWN (Random)");
-
-        System.out.println("All PixRefund tests passed.");
+        try {
+            testRequestMapping();
+            testStatusMapping();
+            testErrorMapping();
+            System.out.println("PixRefund tests passed successfully.");
+        } catch (Throwable t) {
+            System.err.println("Test failed: " + t.getMessage());
+            t.printStackTrace();
+            System.exit(1);
+        }
     }
 
-    private static void assertEq(Object expected, Object actual, String context) {
+    private static void testRequestMapping() {
+        String mtcn = "ABC1234567890XYZ";
+        String refId = "E12345678901234567890123456789012";
+        String amount = "7.50";
+
+        // Test seq 0
+        PixRefundRequest req0 = PixRefundMapper.mapRequest(refId, mtcn, 0, amount);
+        assertEquality(refId, req0.getE2eid(), "e2eid mismatch");
+        assertEquality(mtcn, req0.getId(), "id mismatch for seq 0");
+        assertEquality(amount, req0.getValor(), "valor mismatch");
+
+        // Test seq 1 with Arabic locale to ensure ASCII digits via Locale.ROOT
+        Locale originalLocale = Locale.getDefault();
+        try {
+            Locale.setDefault(new Locale("ar", "EG"));
+            PixRefundRequest req1 = PixRefundMapper.mapRequest(refId, mtcn, 1, amount);
+            assertEquality(mtcn + "01", req1.getId(), "id mismatch for seq 1 in ar-EG locale");
+        } finally {
+            Locale.setDefault(originalLocale);
+        }
+    }
+
+    private static void testStatusMapping() {
+        assertEquality(PixRefundStatus.NEW, PixRefundMapper.mapStatus("EM_PROCESSAMENTO"), "NEW mapping fail");
+        assertEquality(PixRefundStatus.REFUNDED, PixRefundMapper.mapStatus("DEVOLVIDO"), "REFUNDED mapping fail");
+        assertEquality(PixRefundStatus.REFUND_FAILED, PixRefundMapper.mapStatus("NAO_REALIZADO"), "FAILED mapping fail");
+        assertEquality(PixRefundStatus.UNMAPPED, PixRefundMapper.mapStatus("SOMETHING_ELSE"), "UNMAPPED mapping fail");
+    }
+
+    private static void testErrorMapping() {
+        assertEquality(PixRefundError.NOT_FOUND, PixRefundMapper.mapError("PixDevolucaoNaoEncontrada"), "NOT_FOUND mapping fail");
+        assertEquality(PixRefundError.UNKNOWN, PixRefundMapper.mapError("PixDevolucaoInvalida"), "Invalida mapping fail");
+        assertEquality(PixRefundError.UNKNOWN, PixRefundMapper.mapError("NaoEncontrado"), "NaoEncontrado mapping fail");
+        assertEquality(PixRefundError.UNKNOWN, PixRefundMapper.mapError("RandomError"), "Generic error mapping fail");
+    }
+
+    private static void assertEquality(Object expected, Object actual, String message) {
         if (expected == null && actual == null) return;
         if (expected != null && expected.equals(actual)) return;
-        System.err.println("FAILURE: " + context + " - Expected: " + expected + ", but got: " + actual);
-        System.exit(1);
+        throw new RuntimeException(message + ": expected <" + expected + "> but was <" + actual + ">");
     }
 }

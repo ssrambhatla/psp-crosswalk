@@ -96,12 +96,13 @@ Change `add-pix-refund-mapping-spec` adds the refund spec (archived to
 `inputs/pix-refund-mapping-approved.md`. Generate the mapper from it with:
 
 ```bash
-python agent.py --approved "Generate the Java Pix refund mapper (request fields, status, errors) plus a dependency-free test class with a main that exits non-zero on failure, from the approved table inputs/pix-refund-mapping-approved.md. Name every file PixRefund*.java, all in the default package. Follow every Field mapping row: the request mapper takes processorRefId, mtcn, seq and payment.amount as a String, and returns e2eid = processorRefId (never MTCN), id = MTCN when seq is 0 else MTCN + 2-digit seq, and valor = the amount string unchanged (no double, no rounding, no reformatting). Unknown statuses map to UNMAPPED, never REFUNDED; unknown errors map to the generic decline UNKNOWN. Do not generate response, balance, retry, HTTP or webhook code."
+python agent.py --approved "Generate the Java Pix refund mapper (request fields, status, errors) plus a dependency-free test class with a main that exits non-zero on failure, from the approved table inputs/pix-refund-mapping-approved.md. Name every file PixRefund*.java, all in the default package. Follow every Field mapping row: the request mapper takes processorRefId, mtcn, seq and payment.amount as a String, and returns e2eid = processorRefId (never MTCN), id = MTCN when seq is 0 else MTCN + 2-digit seq formatted with Locale.ROOT so the digits are always ASCII, and valor = the amount string unchanged (no double, no rounding, no reformatting). The test must also check that seq 1 gives MTCN01 when the default locale is ar-EG. Unknown statuses map to UNMAPPED, never REFUNDED; unknown errors map to the generic decline UNKNOWN. Do not generate response, balance, retry, HTTP or webhook code."
 ```
 
 The first run used only the first sentence of this task. It produced a mapper with
 no `e2eid` and a `valor` rounded through a `double`, so the task text was
-tightened rather than hand-editing the output.
+tightened rather than hand-editing the output. The `Locale.ROOT` clause was
+added after review found that a locale such as ar-EG formats `01` as `٠١`.
 
 Compile and run the generated test (no build tool needed):
 
