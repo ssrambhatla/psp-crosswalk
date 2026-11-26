@@ -46,8 +46,9 @@ None. `pix-charge-mapping` is unchanged.
 - New file at archive time: `openspec/specs/pix-refund-mapping/spec.md`.
 - No code changes. Later, after approval, a refund mapper will be generated
   from this table in a separate `--approved` run.
-- Not in scope: `design.md` and `tasks.md`. They are deferred until the spec is
-  reviewed, so `openspec status` will show this change as not ready to apply.
-  Also not in scope: Pix Automático refunds (`DevolucaoPixAutomatico` schema)
+- `design.md` and `tasks.md` describe the later generation step: an approved
+  table in `inputs/`, then a mapping-only Java mapper from `agent.py --approved`.
+  The `balance` check and retry logic stay in WU's refund service.
+- Not in scope: Pix Automático refunds (`DevolucaoPixAutomatico` schema)
   and MED refund natures (`MED_OPERACIONAL`, `MED_FRAUDE`, `MED_PIX_AUTOMATICO`),
   which appear only in responses.
