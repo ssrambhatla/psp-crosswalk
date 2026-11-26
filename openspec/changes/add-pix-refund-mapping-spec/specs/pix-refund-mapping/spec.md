@@ -30,11 +30,11 @@ and SHALL mark any field with no confirmed equivalent UNMAPPED.
 - **WHEN** a WU refund is sent to Pix
 - **THEN** the original payment id is sent as the `e2eid` path parameter
 
-#### Scenario: e2eid is the Pix endToEndId — HUMAN-REVIEW POINT
+#### Scenario: e2eid is the received Pix's endToEndId
 - **WHEN** the mapper resolves the original payment id
-- **THEN** it uses the received Pix's `endToEndId` (32 alphanumeric chars, assigned by the Pix system)
-- **AND** it never uses the WU idempotency key or the charge `txid`; the team MUST confirm
-  where WU stores the `endToEndId` before code is generated from this row
+- **THEN** it uses the received Pix's 32-character `endToEndId`, which WU sends as the
+  match/correlating id for the refund
+- **AND** it never uses the WU idempotency key or the charge `txid`
 
 #### Scenario: Refund amount maps to valor
 - **WHEN** a WU refund is sent to Pix
@@ -78,23 +78,21 @@ SHALL mark any status with no confirmed WU equivalent UNMAPPED, and SHALL
 never map an unknown status to `REFUNDED`.
 
 - `EM_PROCESSAMENTO` maps to `PENDING`.
-- `DEVOLVIDO` maps to `REFUNDED` (see the HUMAN-REVIEW POINT below).
-- `NAO_REALIZADO` is UNMAPPED.
+- `DEVOLVIDO` maps to `REFUNDED` (the refund succeeded).
+- `NAO_REALIZADO` maps to `REFUND_FAILED` (the refund failed).
 
 #### Scenario: Refund in processing is pending
 - **WHEN** Pix reports a devolução as `EM_PROCESSAMENTO`
 - **THEN** the WU status is `PENDING`
 
-#### Scenario: Refund returned is refunded — HUMAN-REVIEW POINT
+#### Scenario: Refund returned is refunded
 - **WHEN** Pix reports a devolução as `DEVOLVIDO`
-- **THEN** the mapping proposes `REFUNDED` AND flags it for human review, because Pix allows
-  several partial refunds per payment and `DEVOLVIDO` means only this refund was returned,
-  not that the whole payment was refunded
+- **THEN** the WU status is `REFUNDED` — the refund succeeded
 
-#### Scenario: Refund not performed stays unmapped
-- **WHEN** Pix reports a devolução as `NAO_REALIZADO` (in the official status list, not in the change request)
-- **THEN** the status is recorded UNMAPPED, no code is generated for it,
-  and it never maps to `REFUNDED` or any success status
+#### Scenario: Refund not performed is refund failed
+- **WHEN** Pix reports a devolução as `NAO_REALIZADO`
+- **THEN** the WU status is `REFUND_FAILED` — the refund failed
+- **AND** it never maps to `REFUNDED` or any success status
 
 #### Scenario: Unknown refund status never succeeds
 - **WHEN** Pix reports a devolução status with no mapping row

@@ -13,14 +13,13 @@ before any mapper code is generated, the same as the charge mapping.
   `PUT /pix/{e2eid}/devolucao/{id}` and its read endpoint
   `GET /pix/{e2eid}/devolucao/{id}`. It follows the structure of
   `pix-charge-mapping`: field, status, error and webhook mapping.
-- Confirmed mappings: original payment id → `e2eid` (path),
-  refund amount → `valor`; refund statuses `EM_PROCESSAMENTO` and `DEVOLVIDO`.
+- Confirmed mappings: original payment id → `e2eid` (path; the received
+  Pix's 32-character `endToEndId`, sent by WU as the match/correlating id),
+  refund amount → `valor`; statuses `EM_PROCESSAMENTO` → `PENDING`,
+  `DEVOLVIDO` → `REFUNDED`, `NAO_REALIZADO` → `REFUND_FAILED`.
 - Mark everything else UNMAPPED for a human decision: the refund `id`,
-  `natureza`, `descricao`, response-only fields, the `NAO_REALIZADO` status,
-  most error types and all WU webhook events.
-- Two HUMAN-REVIEW points: `e2eid` must be the Pix `endToEndId` of the
-  received Pix (not the WU idempotency key or `txid`), and partial refunds
-  make `DEVOLVIDO` → `REFUNDED` ambiguous.
+  `natureza`, `descricao`, response-only fields, every error except
+  `PixDevolucaoNaoEncontrada` → `NOT_FOUND`, and all WU webhook events.
 - No code, prompt or input-file changes. This change is the proposal and spec only.
 
 Source: Banco Central do Brasil, official Pix API OpenAPI spec
@@ -34,7 +33,7 @@ catalogue, and the `listaPix` webhook callback.
 
 ### New Capabilities
 - `pix-refund-mapping`: WU ↔ Pix refund (devolução) field, status, error and
-  webhook mapping, and its UNMAPPED and HUMAN-REVIEW points.
+  webhook mapping, and its UNMAPPED points.
 
 ### Modified Capabilities
 None. `pix-charge-mapping` is unchanged.
