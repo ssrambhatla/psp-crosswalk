@@ -13,13 +13,11 @@ before any mapper code is generated, the same as the charge mapping.
   `PUT /pix/{e2eid}/devolucao/{id}` and its read endpoint
   `GET /pix/{e2eid}/devolucao/{id}`. It follows the structure of
   `pix-charge-mapping`: field, status, error and webhook mapping.
-- Confirmed mappings: received Pix's 32-character `endToEndId` (stored by WU
-  with the 16-character `MTCN`) → `e2eid` (path); `MTCN`, then `MTCN01`,
+- Confirmed mappings: `processor ref id` (the received Pix's 32-character
+  `endToEndId`, stored by WU with the 16-character `MTCN`) → `e2eid` (path); `MTCN`, then `MTCN01`,
   `MTCN02`, … for further refunds → `id` (path); `payment.amount` → `valor`;
   statuses `EM_PROCESSAMENTO` → `NEW`, `DEVOLVIDO` → `REFUNDED`,
   `NAO_REALIZADO` → `REFUND_FAILED`.
-- HUMAN-REVIEW point: whether the first refund `id` is `MTCN` or `MTCN01`.
-  The WU field name for the stored `endToEndId` is not yet defined.
 - Mark everything else UNMAPPED for a human decision: `natureza`,
   `descricao`, response-only fields, every error except
   `PixDevolucaoNaoEncontrada` → `NOT_FOUND`, and all WU webhook events.
@@ -36,7 +34,7 @@ catalogue, and the `listaPix` webhook callback.
 
 ### New Capabilities
 - `pix-refund-mapping`: WU ↔ Pix refund (devolução) field, status, error and
-  webhook mapping, and its UNMAPPED and HUMAN-REVIEW points.
+  webhook mapping, and its UNMAPPED points.
 
 ### Modified Capabilities
 None. `pix-charge-mapping` is unchanged.

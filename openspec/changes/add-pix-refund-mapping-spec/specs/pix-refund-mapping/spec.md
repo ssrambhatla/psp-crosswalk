@@ -15,7 +15,7 @@ Guardrails (apply to every requirement below):
 - A human approves these tables before any mapper code is generated from them.
 - WU refund fields (not in `inputs/wu-template.md`; confirmed in review):
   `MTCN` (16-char match/correlating id), the received Pix's 32-character
-  `endToEndId` (stored by WU with the `MTCN`; WU field name not yet defined),
+  `endToEndId` (stored by WU with the `MTCN` in `processor ref id`),
   `payment.amount` (same amount field as the original payment), and the
   refund status (`NEW` / `REFUNDED` / `REFUND_FAILED`).
 
@@ -25,15 +25,15 @@ Guardrails (apply to every requirement below):
 The system SHALL map WU refund fields to the Pix devolução request as follows
 and SHALL mark any field with no confirmed equivalent UNMAPPED.
 
-- The stored `endToEndId` maps to `e2eid` (path, `[a-zA-Z0-9]{32}`); `MTCN` never does.
+- `processor ref id` (the stored `endToEndId`) maps to `e2eid` (path, `[a-zA-Z0-9]{32}`); `MTCN` never does.
 - `MTCN` plus an optional 2-digit refund sequence maps to `id` (path, `[a-zA-Z0-9]{1,35}`).
 - `payment.amount` maps to `valor` (body, required, BRL string `\d{1,10}\.\d{2}`).
 - `natureza`, `descricao` and currency are UNMAPPED.
 
-#### Scenario: Stored endToEndId maps to e2eid
+#### Scenario: processor ref id maps to e2eid
 - **WHEN** a WU refund is sent to Pix
-- **THEN** the received Pix's 32-character `endToEndId`, stored by WU with the `MTCN`,
-  is sent as the `e2eid` path parameter
+- **THEN** `processor ref id` (the received Pix's 32-character `endToEndId`, stored by WU
+  with the `MTCN`) is sent as the `e2eid` path parameter
 
 #### Scenario: MTCN is never sent as e2eid
 - **WHEN** the mapper builds `e2eid`
@@ -41,17 +41,16 @@ and SHALL mark any field with no confirmed equivalent UNMAPPED.
   because BCB requires `e2eid` to be the received Pix's `endToEndId` (`[a-zA-Z0-9]{32}`)
 
 #### Scenario: Missing endToEndId blocks the refund
-- **WHEN** WU has no stored `endToEndId` for the `MTCN` being refunded
+- **WHEN** `processor ref id` is empty for the `MTCN` being refunded
 - **THEN** the refund is not sent to Pix and is recorded UNMAPPED for a human decision
 
 #### Scenario: First refund id is MTCN
 - **WHEN** the first refund for a payment is sent to Pix
 - **THEN** `id` is `MTCN`
 
-#### Scenario: Further refunds append a 2-digit sequence — HUMAN-REVIEW POINT
+#### Scenario: Further refunds append a 2-digit sequence
 - **WHEN** another refund is sent for the same payment (same `e2eid`)
 - **THEN** `id` is `MTCN` followed by the next 2-digit sequence: `MTCN01`, `MTCN02`, and so on
-- **AND** the team MUST confirm whether the first refund is `MTCN` (as written here) or `MTCN01`
 - **AND** a refund past `MTCN99` is UNMAPPED — the scheme has no 3-digit form
 
 #### Scenario: Refund id is unique per e2eid
