@@ -17,7 +17,7 @@ Guardrails (apply to every requirement below):
   `MTCN` (16 letters only; match/correlating id), the received Pix's 32-character
   `endToEndId` (stored by WU with the `MTCN` in `processor ref id`),
   `payment.amount` (same amount field as the original payment; on a refund it
-  holds the refund amount), `balance` (remaining refundable amount per payment), and the
+  holds the refund amount, as a decimal), `balance` (remaining refundable amount per payment), and the
   refund status (`NEW` / `REFUNDED` / `REFUND_FAILED`).
 
 ## ADDED Requirements
@@ -72,6 +72,10 @@ and SHALL mark any field with no confirmed equivalent UNMAPPED.
 - **WHEN** a WU refund is sent to Pix
 - **THEN** `payment.amount` on the refund — the refund amount, not the original payment's
   amount — is sent as `valor`, a BRL string with exactly 2 decimals (e.g. "7.89")
+
+#### Scenario: Decimal amount is formatted with 2 decimals
+- **WHEN** `payment.amount` is a decimal with fewer than 2 decimal places (e.g. 7.5 or 7)
+- **THEN** `valor` is padded to exactly 2 decimals ("7.50", "7.00"); no minor-unit conversion
 
 #### Scenario: WU checks balance before each refund
 - **WHEN** a refund is initiated for a payment
