@@ -16,7 +16,8 @@ Guardrails (apply to every requirement below):
 - WU refund fields (not in `inputs/wu-template.md`; confirmed in review):
   `MTCN` (16-char match/correlating id), the received Pix's 32-character
   `endToEndId` (stored by WU with the `MTCN` in `processor ref id`),
-  `payment.amount` (same amount field as the original payment), and the
+  `payment.amount` (same amount field as the original payment; on a refund it
+  holds the refund amount), WU's remaining refundable balance per payment, and the
   refund status (`NEW` / `REFUNDED` / `REFUND_FAILED`).
 
 ## ADDED Requirements
@@ -27,7 +28,7 @@ and SHALL mark any field with no confirmed equivalent UNMAPPED.
 
 - `processor ref id` (the stored `endToEndId`) maps to `e2eid` (path, `[a-zA-Z0-9]{32}`); `MTCN` never does.
 - `MTCN` plus an optional 2-digit refund sequence maps to `id` (path, `[a-zA-Z0-9]{1,35}`).
-- `payment.amount` maps to `valor` (body, required, BRL string `\d{1,10}\.\d{2}`).
+- `payment.amount` (the refund amount) maps to `valor` (body, required, `\d{1,10}\.\d{2}`).
 - `natureza`, `descricao` and currency are UNMAPPED.
 
 #### Scenario: processor ref id maps to e2eid
@@ -59,10 +60,21 @@ and SHALL mark any field with no confirmed equivalent UNMAPPED.
 
 #### Scenario: Refund amount maps to valor
 - **WHEN** a WU refund is sent to Pix
-- **THEN** `payment.amount` is sent as `valor`, a BRL string with exactly 2 decimals (e.g. "7.89")
+- **THEN** `payment.amount` on the refund — the refund amount, not the original payment's
+  amount — is sent as `valor`, a BRL string with exactly 2 decimals (e.g. "7.89")
 
-#### Scenario: Partial refunds are capped by the original Pix
-- **WHEN** the refund amount plus all earlier refunds for the same `e2eid` exceeds the original Pix `valor`
+#### Scenario: WU checks the remaining balance before each refund
+- **WHEN** a refund is initiated for a payment
+- **THEN** WU checks the refund amount against its remaining refundable balance for that payment
+  (original amount minus earlier refunds) before sending anything to Pix
+- **AND** only a refund amount within that balance is sent as `valor`
+
+#### Scenario: Refund over the remaining balance is not sent
+- **WHEN** the refund amount exceeds WU's remaining refundable balance for the payment
+- **THEN** the refund is not sent to Pix
+
+#### Scenario: Pix still enforces the original amount
+- **WHEN** Pix finds the refund plus all earlier refunds for the same `e2eid` exceeds the original Pix `valor`
 - **THEN** Pix rejects it with `PixDevolucaoInvalida` (400), which the error mapping handles
 
 #### Scenario: Optional request fields stay unmapped

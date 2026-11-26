@@ -15,7 +15,9 @@ before any mapper code is generated, the same as the charge mapping.
   `pix-charge-mapping`: field, status, error and webhook mapping.
 - Confirmed mappings: `processor ref id` (the received Pix's 32-character
   `endToEndId`, stored by WU with the 16-character `MTCN`) → `e2eid` (path); `MTCN`, then `MTCN01`,
-  `MTCN02`, … for further refunds → `id` (path); `payment.amount` → `valor`;
+  `MTCN02`, … for further refunds → `id` (path); `payment.amount` on the refund
+  (the refund amount, checked by WU against the payment's remaining refundable
+  balance before sending) → `valor`;
   statuses `EM_PROCESSAMENTO` → `NEW`, `DEVOLVIDO` → `REFUNDED`,
   `NAO_REALIZADO` → `REFUND_FAILED`.
 - Mark everything else UNMAPPED for a human decision: `natureza`,
