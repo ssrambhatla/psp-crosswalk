@@ -58,6 +58,12 @@ and SHALL mark any field with no confirmed equivalent UNMAPPED.
 - **THEN** `id` is `MTCN` followed by the next 2-digit sequence: `MTCN01`, `MTCN02`, and so on
 - **AND** a refund past `MTCN99` is UNMAPPED — the scheme has no 3-digit form
 
+#### Scenario: Failed refund is checked with GET first
+- **WHEN** a refund request fails or its outcome is unknown (error, timeout, no response)
+- **THEN** the system first calls `GET /pix/{e2eid}/devolucao/{id}` with the same `e2eid` and `id`
+- **AND** it does not resend the refund or move to the next `MTCNnn` until the GET result is
+  mapped with the status and error tables below
+
 #### Scenario: Refund id is unique per e2eid
 - **WHEN** a refund reuses an `id` already used for the same `e2eid`
 - **THEN** Pix rejects it with `PixDevolucaoInvalida` (400), which the error mapping handles
