@@ -8,10 +8,10 @@
 
 ## 2. Generated refund mapper
 
-- [ ] 2.1 Run `python agent.py --approved "Generate the Java Pix refund mapper (request fields, status, errors) plus a dependency-free test class with a main that exits non-zero on failure, from the approved table inputs/pix-refund-mapping-approved.md"`. Verify `outputs/` contains the `PixRefund*` mapper, enum and test `.java` files.
-- [ ] 2.2 Compile and run the generated test: `javac -d /tmp/pix-refund outputs/PixRefund*.java && java -cp /tmp/pix-refund <TestClass>`. Verify it compiles cleanly and exits 0.
-- [ ] 2.3 Check the generated Java against the approved table. `e2eid` comes from `processor ref id` (never `MTCN`). `id` is `MTCN`, then `MTCN01`, `MTCN02`. `valor` is `payment.amount` as-is. The 3 status rows and `PixDevolucaoNaoEncontrada`→`NOT_FOUND` are present. Unknown statuses never return `REFUNDED`, and unknown errors return the generic decline. If anything is wrong, re-run 2.1 with a corrected task text instead of hand-editing. Verify by recording the row-by-row check on the PR.
-- [ ] 2.4 Update `README.md`: list the refund spec and approved table under Files, replace "Next change queued: Pix refund mapping" with the refund approved-mode command from 2.1, and note that the `balance` check and retry belong to WU's refund service. Verify the documented command matches the one run in 2.1.
+- [x] 2.1 Run `python agent.py --approved "Generate the Java Pix refund mapper (request fields, status, errors) plus a dependency-free test class with a main that exits non-zero on failure, from the approved table inputs/pix-refund-mapping-approved.md"`. Verify `outputs/` contains the `PixRefund*` mapper, enum and test `.java` files.
+- [x] 2.2 Compile and run the generated test: `javac -d /tmp/pix-refund outputs/PixRefund*.java && java -cp /tmp/pix-refund <TestClass>`. Verify it compiles cleanly and exits 0.
+- [x] 2.3 Check the generated Java against the approved table. `e2eid` comes from `processor ref id` (never `MTCN`). `id` is `MTCN`, then `MTCN01`, `MTCN02`. `valor` is `payment.amount` as-is. The 3 status rows and `PixDevolucaoNaoEncontrada`→`NOT_FOUND` are present. Unknown statuses never return `REFUNDED`, and unknown errors return the generic decline. If anything is wrong, re-run 2.1 with a corrected task text instead of hand-editing. Verify by recording the row-by-row check on the PR.
+- [x] 2.4 Update `README.md`: list the refund spec and approved table under Files, replace "Next change queued: Pix refund mapping" with the refund approved-mode command from 2.1, and note that the `balance` check and retry belong to WU's refund service. Verify the documented command matches the one run in 2.1.
 
 ## Workflow follow-up
 
