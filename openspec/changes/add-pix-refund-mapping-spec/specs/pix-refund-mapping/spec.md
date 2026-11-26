@@ -41,10 +41,6 @@ and SHALL mark any field with no confirmed equivalent UNMAPPED.
 - **THEN** it never sends `MTCN` (16 chars), the WU idempotency key or the charge `txid`,
   because BCB requires `e2eid` to be the received Pix's `endToEndId` (`[a-zA-Z0-9]{32}`)
 
-#### Scenario: Missing endToEndId blocks the refund
-- **WHEN** `processor ref id` is empty for the `MTCN` being refunded
-- **THEN** the refund is not sent to Pix and is recorded UNMAPPED for a human decision
-
 #### Scenario: First refund id is MTCN
 - **WHEN** the first refund for a payment is sent to Pix
 - **THEN** `id` is `MTCN`
@@ -56,7 +52,6 @@ and SHALL mark any field with no confirmed equivalent UNMAPPED.
 #### Scenario: Further refunds append a 2-digit sequence
 - **WHEN** another refund is sent for the same payment (same `e2eid`)
 - **THEN** `id` is `MTCN` followed by the next 2-digit sequence: `MTCN01`, `MTCN02`, and so on
-- **AND** a refund past `MTCN99` is UNMAPPED — the scheme has no 3-digit form
 
 #### Scenario: Failed refund is checked with GET first
 - **WHEN** a refund request fails or its outcome is unknown (error, timeout, no response)
