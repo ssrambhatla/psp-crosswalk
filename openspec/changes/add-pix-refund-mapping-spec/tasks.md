@@ -4,7 +4,7 @@
 
 - [x] 1.1 Write `inputs/pix-refund-mapping-approved.md` from the approved spec in the `inputs/wu-template.md` table shape (field, status, error and webhook tables, UNMAPPED rows included). Verify every mapping in `specs/pix-refund-mapping/spec.md` appears exactly once and the table has no mapping the spec lacks.
 - [x] 1.2 Add `test_read_refund_table` to `test_tools.py`. It reads the table with `tools.read_doc` and checks for `processor ref id`, `EM_PROCESSAMENTO`, `REFUND_FAILED` and `PixDevolucaoNaoEncontrada`. Verify `python test_tools.py` reports all tests passing.
-- [ ] 1.3 Get the human sign-off on the table (the repo's human gate). Verify the approval is recorded on the PR before any Java is generated.
+- [x] 1.3 Get the human sign-off on the table (the repo's human gate). Verify the approval is recorded on the PR before any Java is generated.
 
 ## 2. Generated refund mapper
 
