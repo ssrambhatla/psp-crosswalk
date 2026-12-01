@@ -22,10 +22,9 @@ follows, and SHALL mark any field with no Pix equivalent UNMAPPED.
 - `payment.idempotency_key` maps to `txid` (26–35 chars; txid IS the
   idempotency key).
 - `payment.currency` is UNMAPPED — Pix is BRL-only and has no currency field.
-- `calendario.expiracao` is UNMAPPED.
+- `calendario.expiracao` and `infoAdicionais` are UNMAPPED.
 - `chave` is UNMAPPED — the receiver Pix key is merchant routing config,
   a human decision.
-- `infoAdicionais` is UNMAPPED.
 
 #### Scenario: Amount maps to valor.original
 - **WHEN** a WU payment is sent to Pix as a charge
@@ -49,14 +48,10 @@ The system SHALL translate Pix charge statuses to WU payment statuses as
 follows, and SHALL mark any status with no WU equivalent UNMAPPED.
 
 - `ATIVA` maps to `PENDING`.
-- `CONCLUIDA` maps to `AUTHORIZED` — HUMAN-REVIEW POINT: CONCLUIDA means
-  *paid*, while AUTHORIZED means authorised-not-yet-captured. The team MUST
-  confirm AUTHORIZED is right, or add a SUCCEEDED/CAPTURED status to the
-  WU template, before code is generated from this row.
-- `DECLINED` is UNMAPPED.
-- `REFUNDED` is UNMAPPED.
-- `REMOVIDA_PELO_USUARIO_RECEBEDOR` is UNMAPPED — removals need a human call.
-- `REMOVIDA_PELO_PSP` is UNMAPPED — removals need a human call.
+- `CONCLUIDA` maps to `AUTHORIZED` — HUMAN-REVIEW POINT (see scenario).
+- `DECLINED` and `REFUNDED` are UNMAPPED.
+- `REMOVIDA_PELO_USUARIO_RECEBEDOR` and `REMOVIDA_PELO_PSP` are UNMAPPED —
+  removals need a human call.
 
 #### Scenario: Active charge is pending
 - **WHEN** Pix reports a charge as `ATIVA`
@@ -66,6 +61,8 @@ follows, and SHALL mark any status with no WU equivalent UNMAPPED.
 - **WHEN** Pix reports a charge as `CONCLUIDA`
 - **THEN** the mapping proposes `AUTHORIZED` AND flags it for human review,
   because CONCLUIDA means paid and AUTHORIZED means authorised-not-yet-captured
+- **AND** the team MUST confirm AUTHORIZED, or add a SUCCEEDED/CAPTURED status
+  to the WU template, before code is generated from this row
 
 #### Scenario: Removal statuses stay unmapped
 - **WHEN** Pix reports `REMOVIDA_PELO_USUARIO_RECEBEDOR` or `REMOVIDA_PELO_PSP`
