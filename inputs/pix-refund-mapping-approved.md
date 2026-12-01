@@ -1,6 +1,6 @@
 # Pix refund (devolução) mapping table — APPROVED SPEC TRANSCRIPTION
 
-Source of truth: `openspec/changes/add-pix-refund-mapping-spec/specs/pix-refund-mapping/spec.md`
+Source of truth: `openspec/specs/pix-refund-mapping/spec.md`
 (approved). Pix side: Banco Central do Brasil Pix API `openapi.yaml` 2.10.0,
 `PUT /pix/{e2eid}/devolucao/{id}` (request) and `GET /pix/{e2eid}/devolucao/{id}` (query).
 
