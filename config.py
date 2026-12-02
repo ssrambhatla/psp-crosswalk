@@ -32,3 +32,4 @@ def base_url() -> str:
 PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
 INPUTS_DIR = os.path.join(PROJECT_ROOT, "inputs")
 OUTPUTS_DIR = os.path.join(PROJECT_ROOT, "outputs")
+SPECS_DIR = os.path.join(PROJECT_ROOT, "openspec", "specs")
