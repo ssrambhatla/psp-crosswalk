@@ -21,8 +21,7 @@ SHALL mark any field with no Pix equivalent UNMAPPED.
 - `payment.amount` maps to `valor.original`.
 - `payment.idempotency_key` maps to `txid` (26–35 chars).
 - `payment.currency` is UNMAPPED — Pix is BRL-only.
-- `payment.expires_at` maps to `calendario.expiracao` — HUMAN-REVIEW POINT
-  (see scenario).
+- `payment.expires_at` maps to `calendario.expiracao` (seconds, sent as-is).
 - `chave` is UNMAPPED — merchant routing config, a human decision.
 - `infoAdicionais` is UNMAPPED.
 
@@ -37,10 +36,8 @@ SHALL mark any field with no Pix equivalent UNMAPPED.
 
 #### Scenario: Expiry maps to calendario.expiracao
 - **WHEN** a WU payment is sent to Pix as a charge
-- **THEN** `payment.expires_at` is sent as `calendario.expiracao`, which Pix
-  defines as seconds from charge creation
-- **AND** a human MUST confirm whether `payment.expires_at` is a timestamp or
-  a number of seconds, and any conversion, before code is generated from this row
+- **THEN** `payment.expires_at` (seconds) is sent as-is as `calendario.expiracao`,
+  which Pix defines as seconds from charge creation, with no conversion
 
 #### Scenario: Currency has no Pix field
 - **WHEN** the mapper encounters `payment.currency`
