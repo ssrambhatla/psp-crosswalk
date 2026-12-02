@@ -31,8 +31,41 @@ def list_specs(specs_dir):
     return specs
 
 
-def _parse_row(bullet):
-    """Parse one mapping bullet into a row dict, or None if not a mapping row."""
+def split_spec_name(name):
+    """Split a spec dir name into (psp, flow).
+
+    Convention: <psp>-<flow>-mapping, e.g. "pix-charge-mapping" ->
+    ("pix", "charge"). Names without the "-mapping" suffix fall back to
+    first segment = PSP, rest = flow.
+    """
+    parts = name.split("-")
+    if len(parts) >= 3 and parts[-1] == "mapping":
+        return parts[0], "-".join(parts[1:-1])
+    if len(parts) >= 2:
+        return parts[0], "-".join(parts[1:])
+    return name, ""
+
+
+def group_specs(specs):
+    """Group list_specs() output by PSP: {psp: [{"flow", "spec"}]}."""
+    groups = {}
+    for spec in specs:
+        psp, flow = split_spec_name(spec["name"])
+        groups.setdefault(psp, []).append({"flow": flow, "spec": spec})
+    for entries in groups.values():
+        entries.sort(key=lambda e: e["flow"])
+    return groups
+
+
+def _parse_row(bullet, is_field_mapping=False):
+    """Parse one mapping bullet into a row dict, or None if not a mapping row.
+
+    For field mappings, WU fields use the `payment.*` namespace (the shared
+    WU template's convention), so an UNMAPPED field without that prefix is a
+    processor-side field: it renders on the Target side with Source "—"
+    instead of sitting in the WU column. Status/error values have no such
+    namespace, so their UNMAPPED rows keep the spec's own order.
+    """
     tokens = re.findall(r"`([^`]+)`", bullet)
     if not tokens:
         return None
@@ -42,6 +75,15 @@ def _parse_row(bullet):
     notes = re.sub(r"\bis UNMAPPED\b", "", notes)
     notes = re.sub(r"\s+", " ", notes).strip(" —-.,;")
     if "UNMAPPED" in bullet:
+        if is_field_mapping and not tokens[0].startswith("payment."):
+            if not notes:
+                notes = "Processor field — no WU equivalent"
+            return {
+                "source": "—",
+                "target": tokens[0],
+                "status": "UNMAPPED",
+                "notes": notes,
+            }
         return {
             "source": tokens[0],
             "target": "UNMAPPED",
@@ -55,11 +97,28 @@ def _parse_row(bullet):
     return None
 
 
+def _direction_from_intro(intro_lines):
+    """Direction of a requirement, e.g. "WU → Pix" or "Pix → WU".
+
+    Read from the intro sentence ("map WU payment fields to Pix charge
+    fields", "translate Pix charge statuses to WU payment statuses").
+    Returns None when the intro does not state a direction.
+    """
+    text = " ".join(intro_lines)
+    match = re.search(
+        r"\b(?:map|translate)\s+(WU|Pix)\b[^.]*?\bto\s+(WU|Pix)\b", text
+    )
+    if match:
+        return f"{match.group(1)} → {match.group(2)}"
+    return None
+
+
 def parse_spec(text):
     """Parse a spec.md into readable parts.
 
     Returns {"title", "purpose", "guardrails", "requirements": [
-      {"name", "intro", "rows": [...], "notes": [...], "scenarios": "..."}]}.
+      {"name", "direction", "intro", "rows": [...], "notes": [...],
+       "scenarios": "..."}]}.
     Mapping bullets are the `- ` lines before the first Scenario of a
     requirement; continuation lines (indented) belong to the bullet above.
     """
@@ -74,7 +133,8 @@ def parse_spec(text):
     def flush_bullet():
         nonlocal bullet
         if bullet is not None and req is not None:
-            row = _parse_row(bullet)
+            is_field = req["name"].lower().startswith("field mapping")
+            row = _parse_row(bullet, is_field_mapping=is_field)
             if row is not None:
                 req["rows"].append(row)
             else:
@@ -94,6 +154,7 @@ def parse_spec(text):
             flush_bullet()
             req = {
                 "name": line[len("### Requirement:"):].strip(),
+                "direction": None,
                 "intro": [],
                 "rows": [],
                 "notes": [],
@@ -123,6 +184,7 @@ def parse_spec(text):
             elif line.strip():
                 flush_bullet()
                 req["intro"].append(line.strip())
+                req["direction"] = _direction_from_intro(req["intro"])
         elif mode == "scenario" and req is not None:
             if line.strip():
                 req["scenarios"].append(line.strip())

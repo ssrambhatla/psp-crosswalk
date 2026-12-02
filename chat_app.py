@@ -123,12 +123,43 @@ with tab_specs:
     if not specs:
         st.info("No specs yet — specs live in openspec/specs/<name>/spec.md.")
     else:
-        picked = st.selectbox(
-            "Spec",
-            [s["name"] for s in specs],
-            help="One spec per PSP flow, e.g. pix-charge-mapping.",
+        groups = spec_view.group_specs(specs)
+        summary_rows = []
+        for psp in sorted(groups):
+            for entry in groups[psp]:
+                entry_spec = entry["spec"]
+                entry_status, entry_approval = spec_view.approval_status(
+                    entry_spec["dir"], entry_spec["path"]
+                )
+                summary_rows.append(
+                    {
+                        "PSP": psp.capitalize(),
+                        "Flow": entry["flow"].capitalize(),
+                        "Status": {
+                            "approved": "✅ Approved",
+                            "stale": "⚠️ Stale — re-approve",
+                            "not-approved": "Not approved",
+                        }[entry_status],
+                        "Approved on": (
+                            entry_approval["approved_at"][:10]
+                            if entry_approval
+                            else "—"
+                        ),
+                    }
+                )
+        st.dataframe(summary_rows, use_container_width=True, hide_index=True)
+
+        psp = st.selectbox(
+            "PSP", sorted(groups), format_func=lambda p: p.capitalize()
         )
-        spec = next(s for s in specs if s["name"] == picked)
+        entries = groups[psp]
+        flow = st.selectbox(
+            "Flow",
+            [e["flow"] for e in entries],
+            key=f"flow_{psp}",
+            format_func=lambda f: f.capitalize(),
+        )
+        spec = next(e["spec"] for e in entries if e["flow"] == flow)
         with open(spec["path"]) as fh:
             parsed = spec_view.parse_spec(fh.read())
 
@@ -169,6 +200,8 @@ with tab_specs:
 
         for req in parsed["requirements"]:
             st.subheader(req["name"])
+            if req.get("direction"):
+                st.caption(f"Direction: {req['direction']}")
             if req["intro"]:
                 st.markdown("\n\n".join(req["intro"]))
             if req["rows"]:
