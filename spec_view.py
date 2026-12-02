@@ -57,6 +57,25 @@ def group_specs(specs):
     return groups
 
 
+def _required_from_bullet(bullet):
+    """Required marker in a field bullet, e.g. "(required)", "(optional)",
+    "(conditional — only when ...)". Returns ("Y" | "N" | "—", detail).
+
+    The marker means "mandatory in the TARGET API" for the requirement's
+    direction (for WU → Pix field mapping: mandatory in the Pix charge API).
+    "Y" = required, "N" = optional or conditional (the condition stays in
+    the notes), "—" = the bullet has no marker (unknown — never guessed)."""
+    match = re.search(
+        r"\((required|optional|conditional)(?:\s*[—\-–]\s*([^)]*))?\)",
+        bullet,
+        re.IGNORECASE,
+    )
+    if not match:
+        return "—", ""
+    kind = match.group(1).lower()
+    return ("Y" if kind == "required" else "N"), (match.group(2) or "").strip()
+
+
 def _parse_row(bullet, is_field_mapping=False):
     """Parse one mapping bullet into a row dict, or None if not a mapping row.
 
@@ -65,14 +84,26 @@ def _parse_row(bullet, is_field_mapping=False):
     processor-side field: it renders on the Target side with Source "—"
     instead of sitting in the WU column. Status/error values have no such
     namespace, so their UNMAPPED rows keep the spec's own order.
+
+    Field rows also carry "required" ("Y" / "N" / "—") from a
+    (required)/(optional)/(conditional — ...) marker in the bullet; the
+    marker is stripped from the notes.
     """
     tokens = re.findall(r"`([^`]+)`", bullet)
     if not tokens:
         return None
-    # Notes: bullet text with code spans and the mapping phrase removed.
+    required, _req_detail = _required_from_bullet(bullet)
+    # Notes: bullet text with code spans, the mapping phrase, and the
+    # required marker removed (a conditional's detail text is kept).
     notes = re.sub(r"`[^`]+`", "", bullet)
     notes = re.sub(r"\bmaps to\b", "", notes)
     notes = re.sub(r"\bis UNMAPPED\b", "", notes)
+    notes = re.sub(
+        r"\((?:required|optional|conditional)(?:\s*[—\-–]\s*([^)]*))?\)",
+        lambda m: (m.group(1) or "").strip(),
+        notes,
+        flags=re.IGNORECASE,
+    )
     notes = re.sub(r"\s+", " ", notes).strip(" —-.,;")
     if "UNMAPPED" in bullet:
         if is_field_mapping and not tokens[0].startswith("payment."):
@@ -82,18 +113,26 @@ def _parse_row(bullet, is_field_mapping=False):
                 "source": "—",
                 "target": tokens[0],
                 "status": "UNMAPPED",
+                "required": required,
                 "notes": notes,
             }
         return {
             "source": tokens[0],
             "target": "UNMAPPED",
             "status": "UNMAPPED",
+            "required": required,
             "notes": notes,
         }
     if "maps to" in bullet:
         target = tokens[1] if len(tokens) > 1 else "?"
         status = "REVIEW" if "HUMAN-REVIEW" in bullet else "Mapped"
-        return {"source": tokens[0], "target": target, "status": status, "notes": notes}
+        return {
+            "source": tokens[0],
+            "target": target,
+            "status": status,
+            "required": required,
+            "notes": notes,
+        }
     return None
 
 
