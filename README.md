@@ -90,9 +90,10 @@ done.
 
 ### Pix refund mapping (devolução)
 
-Change `add-pix-refund-mapping-spec` adds the refund spec (archived to
-`openspec/specs/pix-refund-mapping/spec.md`; until then it lives in
-`openspec/changes/add-pix-refund-mapping-spec/`). The human-approved table is
+The refund spec is `openspec/specs/pix-refund-mapping/spec.md` (5
+requirements: field, response, status, error, webhook mapping). Its change
+`add-pix-refund-mapping-spec` (proposal, design, tasks) is archived in
+`openspec/changes/archive/2026-12-01-add-pix-refund-mapping-spec/`. The human-approved table is
 `inputs/pix-refund-mapping-approved.md`. Generate the mapper from it with:
 
 ```bash
@@ -140,7 +141,7 @@ No shell, no network, no git. The agent can only read `inputs/` and write
 - `agent.py` — think → call-tool → decide loop, max 5 turns
 - `chat_app.py` — Streamlit chat UI for the same loop (local only)
 - `openspec/specs/pix-charge-mapping/spec.md` — the Pix charge mapping as a proper OpenSpec spec (4 requirements)
-- `openspec/changes/add-pix-refund-mapping-spec/` — the Pix refund (devolução) mapping change: proposal, spec, design, tasks
+- `openspec/specs/pix-refund-mapping/spec.md` — the Pix refund (devolução) mapping spec (5 requirements); its archived change is under `openspec/changes/archive/`
 - `model_client.py` — one function, two providers; swap the model here only
 - `tools.py` — the tools + the safety rules
 - `prompts.py` — system prompts for draft and approved mode
