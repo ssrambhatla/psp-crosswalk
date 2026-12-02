@@ -15,16 +15,14 @@ Guardrails (apply to every requirement below):
 ## Requirements
 
 ### Requirement: Field mapping — WU payment fields to Pix charge fields
-The system SHALL map WU payment fields to Pix charge request fields as
-follows, and SHALL mark any field with no Pix equivalent UNMAPPED.
+The system SHALL map WU payment fields to Pix charge request fields and
+SHALL mark any field with no Pix equivalent UNMAPPED.
 
 - `payment.amount` maps to `valor.original`.
-- `payment.idempotency_key` maps to `txid` (26–35 chars; txid IS the
-  idempotency key).
-- `payment.currency` is UNMAPPED — Pix is BRL-only and has no currency field.
-- `calendario.expiracao` is UNMAPPED.
-- `chave` is UNMAPPED — the receiver Pix key is merchant routing config,
-  a human decision.
+- `payment.idempotency_key` maps to `txid` (26–35 chars).
+- `payment.currency` is UNMAPPED — Pix is BRL-only.
+- `payment.expires_at` maps to `calendario.expiracao` (seconds, sent as-is).
+- `chave` is UNMAPPED — merchant routing config, a human decision.
 - `infoAdicionais` is UNMAPPED.
 
 #### Scenario: Amount maps to valor.original
@@ -33,7 +31,13 @@ follows, and SHALL mark any field with no Pix equivalent UNMAPPED.
 
 #### Scenario: Idempotency key maps to txid
 - **WHEN** a WU payment is sent to Pix as a charge
-- **THEN** `payment.idempotency_key` is sent as `txid` (26–35 chars)
+- **THEN** `payment.idempotency_key` is sent as `txid` (26–35 chars); txid IS
+  the idempotency key
+
+#### Scenario: Expiry maps to calendario.expiracao
+- **WHEN** a WU payment is sent to Pix as a charge
+- **THEN** `payment.expires_at` (seconds) is sent as-is as `calendario.expiracao`,
+  which Pix defines as seconds from charge creation, with no conversion
 
 #### Scenario: Currency has no Pix field
 - **WHEN** the mapper encounters `payment.currency`
@@ -45,14 +49,12 @@ follows, and SHALL mark any field with no Pix equivalent UNMAPPED.
   config, not a mappable field
 
 ### Requirement: Status mapping — WU payment statuses to Pix charge statuses
-The system SHALL translate Pix charge statuses to WU payment statuses as
-follows, and SHALL mark any status with no WU equivalent UNMAPPED.
+The system SHALL translate Pix charge statuses to WU payment statuses and
+SHALL mark any status with no WU equivalent UNMAPPED.
 
 - `ATIVA` maps to `PENDING`.
 - `CONCLUIDA` maps to `AUTHORIZED` — HUMAN-REVIEW POINT: CONCLUIDA means
-  *paid*, while AUTHORIZED means authorised-not-yet-captured. The team MUST
-  confirm AUTHORIZED is right, or add a SUCCEEDED/CAPTURED status to the
-  WU template, before code is generated from this row.
+  paid, AUTHORIZED means not yet captured (see scenario).
 - `DECLINED` is UNMAPPED.
 - `REFUNDED` is UNMAPPED.
 - `REMOVIDA_PELO_USUARIO_RECEBEDOR` is UNMAPPED — removals need a human call.
@@ -66,6 +68,8 @@ follows, and SHALL mark any status with no WU equivalent UNMAPPED.
 - **WHEN** Pix reports a charge as `CONCLUIDA`
 - **THEN** the mapping proposes `AUTHORIZED` AND flags it for human review,
   because CONCLUIDA means paid and AUTHORIZED means authorised-not-yet-captured
+- **AND** the team MUST confirm AUTHORIZED, or add a SUCCEEDED/CAPTURED status
+  to the WU template, before code is generated from this row
 
 #### Scenario: Removal statuses stay unmapped
 - **WHEN** Pix reports `REMOVIDA_PELO_USUARIO_RECEBEDOR` or `REMOVIDA_PELO_PSP`
