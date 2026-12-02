@@ -1,0 +1,21 @@
+name: OpenSpec validate
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    env:
+      OPENSPEC_TELEMETRY: "0"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install OpenSpec CLI
+        run: |
+          curl -fsSL https://openspec.dev/cli/install.sh | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Validate specs and changes
+        run: openspec validate --all --strict
